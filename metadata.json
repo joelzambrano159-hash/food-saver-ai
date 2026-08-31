@@ -1,0 +1,6 @@
+{
+  "name": "Plataforma de Sostenibilidad y Reducción de Desperdicio Alimentario",
+  "description": "Sistema de consultoría y gestión inteligente para la reducción del desperdicio de alimentos, inventario predictivo y reportes ESG.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
