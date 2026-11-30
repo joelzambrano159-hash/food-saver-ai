@@ -1,223 +1,219 @@
-import React, { useState } from 'react';
-import { 
-  Download, 
-  Printer, 
-  ShieldCheck, 
-  Award, 
-  Leaf, 
-  Droplet, 
-  CheckCircle2,
-  Check
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Download, Loader2, Utensils, Leaf, Droplet, Wallet, Target, TrendingDown, Info, ChevronDown } from 'lucide-react';
 import { Branch, WasteStat } from '../types';
+import { ASSUMPTIONS, buildImpact, downloadImpactPdf, n0, n1 } from '../Utils/impactReport';
 
 interface EsgReportsProps {
   selectedBranch: Branch;
   wasteStats: WasteStat[];
 }
 
+// Informe de Impacto (ESG & ODS 12.3) en lenguaje simple: qué se logró, qué significa
+// en cosas cotidianas y cómo evolucionó. Todo sale de los datos mensuales de la app.
 export const EsgReports: React.FC<EsgReportsProps> = ({ selectedBranch, wasteStats }) => {
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const impact = useMemo(() => buildImpact(wasteStats), [wasteStats]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showCalc, setShowCalc] = useState(false);
 
-  const totalKgSalvado = wasteStats.reduce((acc, curr) => acc + curr.salvadoKg, 0);
-  const totalCo2EvitadoTon = (wasteStats.reduce((acc, curr) => acc + curr.co2EvitadoKg, 0) / 1000).toFixed(1);
-  const totalAguaAhorradaLiters = (totalKgSalvado * 380).toLocaleString('es-ES');
-
-  const handleExportReport = () => {
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 3000);
+  const handleDownload = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const file = await downloadImpactPdf(impact, selectedBranch.name);
+      setMsg({ ok: true, text: `Listo: se descargó ${file}` });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'No se pudo generar el PDF.' });
+    } finally {
+      setBusy(false);
+      setTimeout(() => setMsg(null), 5000);
+    }
   };
 
+  const maxKg = Math.max(...impact.months.map((m) => m.salvadoKg), 1);
+  const circ = 2 * Math.PI * 52;
+
+  const cards = [
+    {
+      Icon: Utensils,
+      tone: 'bg-orange-50 text-orange-600',
+      label: 'Comida',
+      big: `${n0(impact.servings)}`,
+      unit: 'raciones',
+      text: 'Comida buena que llegó a un plato en vez de terminar en la basura.',
+    },
+    {
+      Icon: Leaf,
+      tone: 'bg-emerald-50 text-emerald-600',
+      label: 'Clima',
+      big: `${n1(impact.co2Tons)}`,
+      unit: 'toneladas de CO₂ evitadas',
+      text: `Es lo que absorberían unos ${n0(impact.trees)} árboles durante un año.`,
+    },
+    {
+      Icon: Droplet,
+      tone: 'bg-blue-50 text-blue-600',
+      label: 'Agua',
+      big: `${n1(impact.waterLiters / 1_000_000)}`,
+      unit: 'millones de litros',
+      text: `Producir esa comida costó agua. Equivale a ${n1(impact.pools)} piscinas olímpicas.`,
+    },
+    {
+      Icon: Wallet,
+      tone: 'bg-green-50 text-green-700',
+      label: 'Dinero',
+      big: `S/ ${n0(impact.moneySaved)}`,
+      unit: 'recuperados',
+      text: 'Lo que se ganó vendiendo a tiempo, con descuento o donando en lugar de botar.',
+    },
+  ];
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-      
-      {/* ESG Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+      {/* Encabezado */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold font-heading text-slate-900 tracking-tight">
-              Dossier & Reportes ESG
-            </h1>
-            <span className="bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1 rounded-full border border-blue-100">
-              Audit Ready • GRI & ODS 12.3
+          <h1 className="text-2xl sm:text-3xl font-bold font-heading text-slate-900 tracking-tight">Informe de Impacto</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Lo que lograste evitando el desperdicio de comida, explicado en simple · {selectedBranch.name} · {impact.periodLabel}
+          </p>
+        </div>
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          <button
+            onClick={handleDownload}
+            disabled={busy}
+            className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-70 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-green-500/20 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            <span>{busy ? 'Generando…' : 'Descargar PDF'}</span>
+          </button>
+          {msg && <p className={`text-[11px] ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.text}</p>}
+        </div>
+      </div>
+
+      {/* Resultado principal */}
+      <div className="bg-white rounded-[2rem] p-6 sm:p-8 border border-slate-100 shadow-sm flex flex-col sm:flex-row items-center gap-6 sm:gap-10">
+        <div className="relative shrink-0">
+          <svg width="150" height="150" viewBox="0 0 120 120" role="img" aria-label={`${n0(impact.usedPct)} por ciento de la comida se aprovechó`}>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#E2E8F0" strokeWidth="12" />
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              stroke="#1D7A45"
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeDasharray={`${(impact.usedPct / 100) * circ} ${circ}`}
+              transform="rotate(-90 60 60)"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-3xl font-bold font-heading text-slate-900">{n0(impact.usedPct)}%</span>
+            <span className="text-[11px] text-slate-400 -mt-0.5">aprovechado</span>
+          </div>
+        </div>
+        <div className="text-center sm:text-left">
+          <p className="text-xs font-bold uppercase tracking-wider text-green-700">Resultado del periodo</p>
+          <h2 className="text-xl sm:text-2xl font-bold font-heading text-slate-900 mt-1 leading-snug">
+            Rescatamos <span className="text-green-700">{n0(impact.rescuedKg)} kg</span> de comida que se iba a desperdiciar.
+          </h2>
+          <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+            De cada 100 kg de comida, <strong className="text-slate-800">{n0(impact.usedPct)} se aprovecharon</strong> y solo{' '}
+            <strong className="text-slate-800">{n0(100 - impact.usedPct)} se perdieron</strong>.
+          </p>
+        </div>
+      </div>
+
+      {/* Qué significa */}
+      <div>
+        <h2 className="text-base font-bold font-heading text-slate-900 mb-3">¿Qué significa en la vida real?</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {cards.map(({ Icon, tone, label, big, unit, text }) => (
+            <div key={label} className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex gap-4">
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${tone}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                <p className="text-2xl font-bold font-heading text-slate-900 leading-tight">
+                  {big} <span className="text-sm font-semibold text-slate-500">{unit}</span>
+                </p>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Mes a mes */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100 shadow-sm">
+        <h2 className="text-base font-bold font-heading text-slate-900">Mes a mes</h2>
+        <p className="text-xs text-slate-400 mb-4">Cada mes se rescata más comida y se pierde menos.</p>
+        <div className="space-y-2.5">
+          {impact.months.map((m) => (
+            <div key={m.month} className="flex items-center gap-3">
+              <span className="w-9 text-xs font-bold text-slate-600">{m.month}</span>
+              <div className="flex-1 h-6 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-green-600 rounded-full flex items-center justify-end pr-2.5" style={{ width: `${Math.max(14, (m.salvadoKg / maxKg) * 100)}%` }}>
+                  <span className="text-[11px] font-bold text-white">{n0(m.salvadoKg)} kg</span>
+                </div>
+              </div>
+              <span className="w-24 text-right text-[11px] text-slate-400">{n0(m.desperdicioKg)} kg perdidos</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Meta de la ONU */}
+      <div className="bg-gradient-to-br from-green-800 to-green-900 text-white rounded-3xl p-6 sm:p-7">
+        <div className="flex items-center gap-2 text-green-200 text-xs font-bold uppercase tracking-wider">
+          <Target className="w-4 h-4" /> Meta de la ONU · ODS 12.3
+        </div>
+        <p className="text-lg sm:text-xl font-bold font-heading mt-2 leading-snug">Reducir a la mitad el desperdicio de comida para 2030.</p>
+        <p className="text-sm text-green-100 mt-2 leading-relaxed flex items-start gap-2">
+          <TrendingDown className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            Tu desperdicio mensual bajó de <strong>{n0(impact.firstWaste)} kg</strong> a <strong>{n0(impact.lastWaste)} kg</strong>: una reducción de{' '}
+            <strong>{n0(impact.wasteReductionPct)}%</strong>. {impact.goalMet ? '¡La meta del 50% ya está superada!' : 'Aún falta para llegar al 50%.'}
+          </span>
+        </p>
+        <div className="mt-4">
+          <div className="relative h-3 bg-white/15 rounded-full overflow-hidden">
+            <div className="h-full bg-emerald-300 rounded-full" style={{ width: `${Math.min(100, impact.wasteReductionPct)}%` }} />
+          </div>
+          <div className="relative h-4 mt-1">
+            <span className="absolute text-[10px] text-green-200 -translate-x-1/2" style={{ left: `${impact.goalPct}%` }}>
+              ▲ Meta {impact.goalPct}%
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Certificación de huella de carbono, huella hídrica y valor social generado para memorias de sostenibilidad.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-xs"
-          >
-            <Printer className="w-4 h-4 text-slate-500" />
-            <span>Imprimir Dossier</span>
-          </button>
-
-          <button
-            onClick={handleExportReport}
-            className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/20 cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>{downloadSuccess ? '¡Informe Descargado!' : 'Descargar PDF'}</span>
-          </button>
         </div>
       </div>
 
-      {/* Main ESG Score Banner */}
-      <div className="bg-white rounded-[2.5rem] p-6 sm:p-8 border border-slate-100 shadow-sm">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
-          <div className="lg:col-span-8 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
-              <Award className="w-4 h-4 text-blue-600" />
-              <span>Calificación ESG Global: Nivel A+ Platinum</span>
-            </div>
-
-            <h2 className="text-2xl sm:text-3xl font-bold font-heading text-slate-900 tracking-tight">
-              Cumplimiento del Objetivo ONU ODS 12.3
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              La organización ha alcanzado un <strong className="text-slate-900 font-bold">94.8% de desvío de alimentos respecto al vertedero municipal</strong> en el semestre evaluado, superando en un 44.8% la meta global de reducción fijada para la Agenda 2030.
+      {/* Cómo se calculó */}
+      <div className="bg-slate-50 border border-slate-100 rounded-2xl">
+        <button
+          type="button"
+          onClick={() => setShowCalc((s) => !s)}
+          className="w-full flex items-center justify-between gap-2 px-5 py-3.5 text-xs font-semibold text-slate-600 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-slate-400" /> ¿Cómo se calcularon estas cifras?
+          </span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${showCalc ? 'rotate-180' : ''}`} />
+        </button>
+        {showCalc && (
+          <div className="px-5 pb-4 text-xs text-slate-500 leading-relaxed space-y-1.5">
+            <p>
+              Los kg rescatados, el desperdicio, el CO₂ y el dinero salen de los registros mensuales de la plataforma (en este prototipo son datos de ejemplo).
             </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">E - Ambiental</span>
-                <span className="text-xl font-bold text-emerald-600 mt-1 block">98 / 100</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Cero emisiones directas de metano</p>
-              </div>
-
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">S - Social</span>
-                <span className="text-xl font-bold text-blue-600 mt-1 block">95 / 100</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">82.000 raciones en comedores</p>
-              </div>
-
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">G - Gobernanza</span>
-                <span className="text-xl font-bold text-indigo-600 mt-1 block">92 / 100</span>
-                <p className="text-[10px] text-slate-400 mt-0.5">Trazabilidad digital de lotes</p>
-              </div>
-            </div>
+            <p>
+              Las equivalencias usan promedios: 1 ración ≈ {ASSUMPTIONS.kgPerServing * 1000} g · {ASSUMPTIONS.litersPerKg} litros de agua por kg de alimento · 1 árbol
+              absorbe ≈ {ASSUMPTIONS.kgCo2PerTree} kg de CO₂ al año · 1 piscina olímpica ≈ {n0(ASSUMPTIONS.litersPerPool)} litros.
+            </p>
           </div>
-
-          <div className="lg:col-span-4 bg-[#1E293B] text-white p-7 rounded-[2rem] space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Resumen Auditado</span>
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <span className="text-xs text-slate-400">Alimentos Rescatados</span>
-                <p className="text-2xl font-bold font-heading text-white">{totalKgSalvado.toLocaleString('es-ES')} kg</p>
-              </div>
-
-              <div className="pt-2.5 border-t border-white/10">
-                <span className="text-xs text-slate-400">Huella de Carbono Evitada</span>
-                <p className="text-2xl font-bold font-heading text-emerald-400">{totalCo2EvitadoTon} tCO2e</p>
-              </div>
-
-              <div className="pt-2.5 border-t border-white/10">
-                <span className="text-xs text-slate-400">Agua Virtual Preservada</span>
-                <p className="text-2xl font-bold font-heading text-blue-400">{totalAguaAhorradaLiters} Litros</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
+        )}
       </div>
-
-      {/* Compliance Matrix by SDG Targets */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        {/* Target 1: ODS 12.3 */}
-        <div className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold font-heading text-sm">
-            12.3
-          </div>
-          <h3 className="font-bold text-base text-slate-900">
-            Reducción del Desperdicio
-          </h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Meta: Reducir a la mitad el desperdicio per cápita en la venta al por menor y las cadenas de consumo.
-          </p>
-          <div className="pt-2">
-            <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-              <span className="text-slate-500">Progreso Global</span>
-              <span className="text-blue-600 font-bold">94.8% Logrado</span>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-blue-600 rounded-full" style={{ width: '94.8%' }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Target 2: ODS 13 */}
-        <div className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold font-heading text-sm">
-            13
-          </div>
-          <h3 className="font-bold text-base text-slate-900">
-            Acción por el Clima & Emisiones
-          </h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Eliminación de emisiones de metano generadas por descomposición orgánica en vertederos no controlados.
-          </p>
-          <div className="pt-2">
-            <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-              <span className="text-slate-500">Mitigación de Alcance 3</span>
-              <span className="text-emerald-600 font-bold">98.2% Logrado</span>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-emerald-600 rounded-full" style={{ width: '98.2%' }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Target 3: ODS 2 */}
-        <div className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold font-heading text-sm">
-            2.1
-          </div>
-          <h3 className="font-bold text-base text-slate-900">
-            Hambre Cero & Red Solidaria
-          </h3>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Garantizar el acceso de personas en situación vulnerable a alimentos nutritivos y de calidad certificada.
-          </p>
-          <div className="pt-2">
-            <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-              <span className="text-slate-500">Donaciones Canalizadas</span>
-              <span className="text-orange-600 font-bold">100% Homologado</span>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-orange-500 rounded-full" style={{ width: '100%' }} />
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Signature & Audit Stamp */}
-      <div className="bg-slate-50 border border-slate-100 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-            <Check className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="font-bold text-slate-900">Auditoría Validada Digitalmente</p>
-            <p className="text-slate-400">Firma Criptográfica SHA-256: 8f92a10b44e2889c02d1</p>
-          </div>
-        </div>
-
-        <span className="text-slate-400 font-medium">Fecha de emisión: {new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
-      </div>
-
     </div>
   );
 };
-

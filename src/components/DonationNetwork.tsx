@@ -44,7 +44,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl sm:text-3xl font-bold font-heading text-slate-900 tracking-tight">
-              Red Circular & Donaciones Sociales
+              Alertas de Vencimiento & Red de Donaciones
             </h1>
             <span className="bg-emerald-50 text-emerald-600 text-xs font-bold px-3 py-1 rounded-full border border-emerald-100 flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" /> Red Verificada
@@ -57,7 +57,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
 
         <button
           onClick={() => onScheduleDispatch(partners[0])}
-          className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/20 cursor-pointer self-start md:self-auto"
+          className="flex items-center gap-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-green-500/20 cursor-pointer self-start md:self-auto"
         >
           <Truck className="w-4 h-4" />
           <span>Programar Retiro</span>
@@ -71,7 +71,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
           <div className="mt-2 text-2xl sm:text-3xl font-bold font-heading text-slate-900">
             {totalKgDonated.toLocaleString('es-ES')} <span className="text-sm font-normal text-slate-400">kg de alimentos</span>
           </div>
-          <span className="text-xs text-blue-600 font-semibold mt-2 block">
+          <span className="text-xs text-green-600 font-semibold mt-2 block">
             Equivalente a más de {(totalKgDonated * 2.4).toFixed(0)} raciones servidas
           </span>
         </div>
@@ -116,7 +116,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
                 onClick={() => setPartnerFilter(type)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                   partnerFilter === type
-                    ? 'bg-blue-600 text-white font-semibold shadow-xs shadow-blue-500/30'
+                    ? 'bg-green-600 text-white font-semibold shadow-xs shadow-green-500/30'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                 }`}
               >
@@ -152,17 +152,17 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
                 <h3 className="font-bold font-heading text-sm sm:text-base text-slate-900 mt-3 leading-snug">
                   {partner.name}
                 </h3>
-                <span className="text-xs font-semibold text-blue-600 block mt-0.5">
+                <span className="text-xs font-semibold text-green-600 block mt-0.5">
                   {partner.type}
                 </span>
 
                 <div className="mt-3 space-y-1.5 text-xs text-slate-600">
                   <div className="flex items-center gap-1.5 text-slate-500">
-                    <MapPin className="w-3.5 h-3.5 text-blue-500" />
+                    <MapPin className="w-3.5 h-3.5 text-green-500" />
                     <span>A {partner.distanceKm} km de distancia</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-slate-500">
-                    <Phone className="w-3.5 h-3.5 text-blue-500" />
+                    <Phone className="w-3.5 h-3.5 text-green-500" />
                     <span>{partner.phone} ({partner.contactPerson})</span>
                   </div>
                 </div>
@@ -183,7 +183,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
               <div className="mt-4 pt-3 border-t border-slate-100">
                 <button
                   onClick={() => onScheduleDispatch(partner)}
-                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs shadow-blue-500/20"
+                  className="w-full py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-xs shadow-green-500/20"
                 >
                   <Truck className="w-3.5 h-3.5" />
                   <span>Programar Entrega</span>
@@ -224,7 +224,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
               {donations.map((don) => (
                 <tr key={don.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-6 py-4">
-                    <span className="font-mono font-bold text-blue-600">{don.id}</span>
+                    <span className="font-mono font-bold text-green-600">{don.id}</span>
                     <span className="block text-[11px] font-mono text-slate-400">{don.certificateId}</span>
                   </td>
 
@@ -256,7 +256,7 @@ export const DonationNetwork: React.FC<DonationNetworkProps> = ({
                       onClick={() => onViewCertificate(don)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200 transition-colors cursor-pointer"
                     >
-                      <FileText className="w-3.5 h-3.5 text-blue-600" />
+                      <FileText className="w-3.5 h-3.5 text-green-600" />
                       <span>Ver Certificado</span>
                     </button>
                   </td>

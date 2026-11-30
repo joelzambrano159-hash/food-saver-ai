@@ -38,7 +38,6 @@ interface OverviewDashboardProps {
   selectedBranch: Branch;
   onNavigateToInventory: () => void;
   onApplyDiscount: (item: FoodItem) => void;
-  onDonateItem: (item: FoodItem) => void;
   onExecuteAiAction: (rec: AiRecommendation) => void;
 }
 
@@ -58,7 +57,6 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   selectedBranch,
   onNavigateToInventory,
   onApplyDiscount,
-  onDonateItem,
   onExecuteAiAction,
 }) => {
   const [timeRange, setTimeRange] = useState<'6m' | '3m' | '1m'>('6m');
@@ -228,7 +226,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0F172A',
+                      backgroundColor: '#0C3620',
                       color: '#ffffff',
                       borderRadius: '1rem',
                       border: '1px solid #1E293B',
@@ -248,7 +246,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   <Bar
                     dataKey="salvadoKg"
                     name="Salvado (kg)"
-                    fill="#2563EB"
+                    fill="#1D7A45"
                     radius={[8, 8, 0, 0]}
                     maxBarSize={44}
                   />
@@ -262,9 +260,9 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   <Line
                     type="monotone"
                     dataKey="salvadoKg"
-                    stroke="#4F46E5"
+                    stroke="#D97706"
                     strokeWidth={2.5}
-                    dot={{ fill: '#4F46E5', r: 4 }}
+                    dot={{ fill: '#D97706', r: 4 }}
                     name="Tendencia Circular"
                   />
                 </ComposedChart>
@@ -385,18 +383,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <div className="flex items-center gap-2 self-end sm:self-center">
                   <button
                     onClick={() => onApplyDiscount(item)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer shadow-xs shadow-green-900/20"
                   >
-                    <Percent className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Descuento</span>
-                  </button>
-
-                  <button
-                    onClick={() => onDonateItem(item)}
-                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer shadow-xs shadow-blue-500/20"
-                  >
-                    <HeartHandshake className="w-3.5 h-3.5" />
-                    <span>Donar</span>
+                    <Percent className="w-3.5 h-3.5" />
+                    <span>Aplicar Descuento</span>
                   </button>
                 </div>
               </div>

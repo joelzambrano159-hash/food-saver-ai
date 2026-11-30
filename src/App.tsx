@@ -3,45 +3,53 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { 
-  INITIAL_BRANCHES, 
-  INITIAL_ITEMS, 
-  MONTHLY_WASTE_STATS, 
-  AI_RECOMMENDATIONS, 
-  CIRCULAR_PARTNERS, 
-  INITIAL_DONATIONS 
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  INITIAL_BRANCHES,
+  INITIAL_ITEMS,
+  MONTHLY_WASTE_STATS,
+  AI_RECOMMENDATIONS
 } from './data/mockData';
-import { 
-  Branch, 
-  FoodItem, 
-  WasteStat, 
-  AiRecommendation, 
-  CircularPartner, 
-  DonationRecord 
+import {
+  Branch,
+  FoodItem,
+  WasteStat,
+  AiRecommendation,
+  InventoryMovement
 } from './types';
+import { FinancialData } from './Utils/ratioCalculations';
+import { buildMovement } from './Utils/inventoryMovements';
 import { Header } from './components/Header';
 import { Navigation, TabType } from './components/Navigation';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { InventoryManager } from './components/InventoryManager';
+import { ExpirationAlerts } from './components/ExpirationAlerts';
+import { FinancialAnalysis } from './components/FinancialAnalysis';
 import { AiConsultant } from './components/AiConsultant';
-import { DonationNetwork } from './components/DonationNetwork';
 import { EsgReports } from './components/EsgReports';
 import { DiscountModal } from './components/DiscountModal';
-import { DonationModal } from './components/DonationModal';
 import { NewBatchModal } from './components/NewBatchModal';
-import { CertificateModal } from './components/CertificateModal';
+import { EditBatchModal } from './components/EditBatchModal';
+import { SaleModal } from './components/SaleModal';
 import { QrModal } from './components/QrModal';
+import { InventoryReportModal } from './components/InventoryReportModal';
+import { SplashScreen } from './components/SplashScreen';
+import { AiNudge } from './components/AiNudge';
+import { buildImpact } from './Utils/impactReport';
 import { CheckCircle2, Sparkles, X } from 'lucide-react';
 
 export default function App() {
+  // Pantalla de carga corporativa al abrir la app (marca, lema y estado de carga).
+  // Se desvanece sola; su duración se ajusta en components/SplashScreen.tsx.
+  const [showSplash, setShowSplash] = useState(true);
+
   const [branches, setBranches] = useState<Branch[]>(INITIAL_BRANCHES);
   const [selectedBranch, setSelectedBranch] = useState<Branch>(INITIAL_BRANCHES[0]);
   const [items, setItems] = useState<FoodItem[]>(INITIAL_ITEMS);
   const [wasteStats, setWasteStats] = useState<WasteStat[]>(MONTHLY_WASTE_STATS);
+  // Misma cifra que el Informe de Impacto: cuánto bajó el desperdicio mensual (meta ONU: 50%).
+  const impact = useMemo(() => buildImpact(wasteStats), [wasteStats]);
   const [aiRecommendations, setAiRecommendations] = useState<AiRecommendation[]>(AI_RECOMMENDATIONS);
-  const [partners, setPartners] = useState<CircularPartner[]>(CIRCULAR_PARTNERS);
-  const [donations, setDonations] = useState<DonationRecord[]>(INITIAL_DONATIONS);
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,17 +60,30 @@ export default function App() {
   const [discountModalItem, setDiscountModalItem] = useState<FoodItem | null>(null);
   const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
 
-  const [donationModalItem, setDonationModalItem] = useState<FoodItem | null>(null);
-  const [donationModalPartner, setDonationModalPartner] = useState<CircularPartner | null>(null);
-  const [isDonationModalOpen, setIsDonationModalOpen] = useState(false);
-
   const [isNewBatchModalOpen, setIsNewBatchModalOpen] = useState(false);
-
-  const [certificateItem, setCertificateItem] = useState<DonationRecord | null>(null);
-  const [isCertificateModalOpen, setIsCertificateModalOpen] = useState(false);
 
   const [qrItem, setQrItem] = useState<FoodItem | null>(null);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  // Lote que se está editando (ya registrado) — permite corregir stock, precio o
+  // fecha sin tener que retirarlo y volver a registrarlo desde cero.
+  const [editModalItem, setEditModalItem] = useState<FoodItem | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  // Lote al que se le está registrando una venta — resta del stock directamente,
+  // sin pasar por "Editar Datos".
+  const [saleModalItem, setSaleModalItem] = useState<FoodItem | null>(null);
+  const [isSaleModalOpen, setIsSaleModalOpen] = useState(false);
+
+  // Registro de movimientos de inventario (kardex): cada ingreso, venta, ajuste, retiro
+  // y cambio de precio queda con su fecha y hora exactas. Alimenta el reporte
+  // descargable de "Inventario". INITIAL_ITEMS es la foto con la que arrancó la app.
+  const [movements, setMovements] = useState<InventoryMovement[]>([]);
+  const movementSeq = useRef(0);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+
+  // Estado de Resultados / Balance ingresado en "Finanzas".
+  const [, setFinancialData] = useState<FinancialData | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -75,12 +96,27 @@ export default function App() {
   ).length;
 
   // Handlers
+  const recordMovement = (item: FoodItem, input: Parameters<typeof buildMovement>[2]) => {
+    movementSeq.current += 1;
+    const movement = buildMovement(movementSeq.current, item, input);
+    setMovements((prev) => [...prev, movement]);
+  };
+
   const handleApplyDiscount = (item: FoodItem) => {
     setDiscountModalItem(item);
     setIsDiscountModalOpen(true);
   };
 
   const handleConfirmDiscount = (item: FoodItem, discountPercent: number) => {
+    const current = items.find((i) => i.id === item.id) ?? item;
+    recordMovement(current, {
+      kind: 'precio',
+      concept: 'Descuento aplicado',
+      delta: 0,
+      stockBefore: current.currentStock,
+      stockAfter: current.currentStock,
+      note: `Descuento ${current.currentDiscount}% -> ${discountPercent}%`,
+    });
     setItems((prev) =>
       prev.map((i) =>
         i.id === item.id
@@ -91,68 +127,120 @@ export default function App() {
     showToast(`Descuento del ${discountPercent}% aplicado con éxito a "${item.name}".`);
   };
 
-  const handleOpenDonateItem = (item: FoodItem) => {
-    setDonationModalItem(item);
-    setDonationModalPartner(partners[0]);
-    setIsDonationModalOpen(true);
-  };
-
-  const handleScheduleDispatchFromPartner = (partner: CircularPartner) => {
-    setDonationModalItem(null);
-    setDonationModalPartner(partner);
-    setIsDonationModalOpen(true);
-  };
-
-  const handleConfirmDonation = (
-    item: FoodItem | null,
-    partner: CircularPartner,
-    quantityKg: number
-  ) => {
-    const newDonation: DonationRecord = {
-      id: `DON-2026-${Math.floor(100 + Math.random() * 900)}`,
-      partnerName: partner.name,
-      partnerType: partner.type,
-      itemsSummary: item ? `${item.name} (${quantityKg} ${item.unit})` : `Lote consolidado de excedentes (${quantityKg} kg)`,
-      totalKg: quantityKg,
-      date: `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-      taxDeductionValue: Number((quantityKg * 3.4).toFixed(2)),
-      co2SavedKg: Number((quantityKg * 2.2).toFixed(1)),
-      status: 'Completado',
-      certificateId: `CERT-ESG-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-    };
-
-    setDonations((prev) => [newDonation, ...prev]);
-
-    if (item) {
-      setItems((prev) =>
-        prev.map((i) =>
-          i.id === item.id
-            ? {
-                ...i,
-                currentStock: Math.max(0, i.currentStock - quantityKg),
-                status: 'salvado',
-              }
-            : i
-        )
-      );
-    }
-
-    showToast(`Donación de ${quantityKg} kg programada con ${partner.name}.`);
-  };
-
   const handleAddBatch = (newItem: FoodItem) => {
+    recordMovement(newItem, {
+      kind: 'entrada',
+      concept: 'Registro de nuevo lote',
+      delta: newItem.currentStock,
+      stockBefore: 0,
+      stockAfter: newItem.currentStock,
+    });
     setItems((prev) => [newItem, ...prev]);
     showToast(`Nuevo lote "${newItem.name}" registrado en el sistema.`);
-  };
-
-  const handleViewCertificate = (don: DonationRecord) => {
-    setCertificateItem(don);
-    setIsCertificateModalOpen(true);
   };
 
   const handlePrintQr = (item: FoodItem) => {
     setQrItem(item);
     setIsQrModalOpen(true);
+  };
+
+  const handleEditItem = (item: FoodItem) => {
+    setEditModalItem(item);
+    setIsEditModalOpen(true);
+  };
+
+  const handleConfirmEdit = (updated: FoodItem) => {
+    const before = items.find((i) => i.id === updated.id);
+    if (before) {
+      if (before.currentStock !== updated.currentStock) {
+        recordMovement(updated, {
+          kind: 'ajuste',
+          concept: 'Ajuste manual de stock (edición del lote)',
+          delta: updated.currentStock - before.currentStock,
+          stockBefore: before.currentStock,
+          stockAfter: updated.currentStock,
+        });
+      }
+      if (before.originalPrice !== updated.originalPrice || before.currentDiscount !== updated.currentDiscount) {
+        recordMovement(updated, {
+          kind: 'precio',
+          concept: 'Cambio de precio / descuento (edición del lote)',
+          delta: 0,
+          stockBefore: updated.currentStock,
+          stockAfter: updated.currentStock,
+          note: `Precio S/ ${before.originalPrice.toFixed(2)} -> S/ ${updated.originalPrice.toFixed(2)}; descuento ${before.currentDiscount}% -> ${updated.currentDiscount}%`,
+        });
+      }
+    }
+    setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+    showToast(`"${updated.name}" actualizado correctamente.`);
+  };
+
+  // Registra un lote NUEVO del mismo producto (mismo nombre/SKU) sin tocar el lote
+  // que se estaba editando — así "casi se acaba este lote pero llegó stock nuevo"
+  // no obliga a sobreescribir currentStock ni a pasar por "Registrar Lote" desde
+  // cero. La prioridad de rotación (FEFO) la decide sola la fecha de caducidad.
+  const handleAddStock = (baseItem: FoodItem, quantity: number, expirationDate: string) => {
+    const skuPrefix = baseItem.category.slice(0, 3).toUpperCase();
+    const newItem: FoodItem = {
+      id: `item-${Date.now()}`,
+      name: baseItem.name,
+      category: baseItem.category,
+      sku: baseItem.sku,
+      branch: baseItem.branch,
+      initialStock: quantity,
+      currentStock: quantity,
+      unit: baseItem.unit,
+      entryDate: new Date().toISOString().split('T')[0],
+      expirationDate,
+      hoursUntilExpiry: 72,
+      originalPrice: baseItem.originalPrice,
+      currentDiscount: 0,
+      status: 'optimo',
+      imageUrl: baseItem.imageUrl,
+      co2EquivalentKg: Number((quantity * 0.8).toFixed(1)),
+      waterFootprintLiters: Math.round(quantity * 120),
+      suggestedAction: 'Lote adicional del mismo producto — FoodSaver prioriza automáticamente el que vence primero',
+      batchNumber: `LOTE-${new Date().getDate()}${new Date().getMonth() + 1}-${skuPrefix}`,
+    };
+    recordMovement(newItem, {
+      kind: 'entrada',
+      concept: 'Reposición de stock (lote adicional)',
+      delta: quantity,
+      stockBefore: 0,
+      stockAfter: quantity,
+      note: `Mismo producto que el lote ${baseItem.batchNumber}`,
+    });
+    setItems((prev) => [newItem, ...prev]);
+    showToast(`Nuevo stock de "${baseItem.name}" registrado: ${quantity} ${baseItem.unit}.`);
+  };
+
+  const handleRegisterSale = (item: FoodItem) => {
+    setSaleModalItem(item);
+    setIsSaleModalOpen(true);
+  };
+
+  // Resta directamente del stock del lote — el stock baja "de forma normal", venta
+  // por venta, sin que el usuario tenga que reescribir el número final a mano desde
+  // "Editar Datos". Si llega a 0, el lote queda Agotado y la prioridad de rotación
+  // pasa sola al siguiente lote del mismo producto.
+  const handleConfirmSale = (item: FoodItem, quantity: number) => {
+    const current = items.find((i) => i.id === item.id) ?? item;
+    const sold = Math.min(quantity, current.currentStock);
+    if (sold > 0) {
+      recordMovement(current, {
+        kind: 'salida',
+        concept: 'Venta',
+        delta: -sold,
+        stockBefore: current.currentStock,
+        stockAfter: current.currentStock - sold,
+        discountPct: current.currentDiscount,
+      });
+    }
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, currentStock: Math.max(0, i.currentStock - quantity) } : i))
+    );
+    showToast(`Venta registrada: ${quantity} ${item.unit} de "${item.name}".`);
   };
 
   const handleExecuteAiAction = (rec: AiRecommendation) => {
@@ -164,7 +252,7 @@ export default function App() {
         setActiveTab('inventory');
       }
     } else if (rec.actionType === 'donation') {
-      setActiveTab('donations');
+      setActiveTab('alerts');
     } else {
       setActiveTab('ai-consultant');
     }
@@ -172,11 +260,20 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen w-full font-sans bg-[#F8FAFC] text-[#1E293B] overflow-hidden">
-      
+    <div className="flex h-screen w-full font-sans bg-[#F3F7F1] text-[#1E293B] overflow-hidden">
+
+      {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
+
+      {/* Aviso amistoso del asistente IA cuando hay algo urgente (una vez por sesión) */}
+      <AiNudge
+        items={items}
+        enabled={!showSplash && activeTab !== 'ai-consultant'}
+        onOpen={() => setActiveTab('ai-consultant')}
+      />
+
       {/* Toast Notification Bar */}
       {toastMessage && (
-        <div className="fixed top-24 right-8 z-50 bg-[#0F172A] text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in slide-in-from-top-4">
+        <div className="fixed top-24 right-8 z-50 bg-[#0C3620] text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-green-800/60 flex items-center gap-3 animate-in slide-in-from-top-4">
           <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
           <span className="text-xs sm:text-sm font-semibold">{toastMessage}</span>
         </div>
@@ -188,6 +285,8 @@ export default function App() {
           activeTab={activeTab}
           onChangeTab={setActiveTab}
           urgentCount={urgentCount}
+          reductionPct={impact.wasteReductionPct}
+          goalPct={impact.goalPct}
         />
       </div>
 
@@ -198,7 +297,7 @@ export default function App() {
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" 
             onClick={() => setIsMobileMenuOpen(false)} 
           />
-          <div className="relative z-10 w-64 bg-[#0F172A] h-full flex flex-col">
+          <div className="relative z-10 w-64 bg-[#0C3620] h-full flex flex-col">
             <button
               onClick={() => setIsMobileMenuOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1"
@@ -212,13 +311,15 @@ export default function App() {
                 setIsMobileMenuOpen(false);
               }}
               urgentCount={urgentCount}
+              reductionPct={impact.wasteReductionPct}
+              goalPct={impact.goalPct}
             />
           </div>
         </div>
       )}
 
       {/* Main Workspace Column */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC]">
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F3F7F1]">
         
         {/* Sleek Top Header */}
         <Header
@@ -229,7 +330,7 @@ export default function App() {
           onSearchChange={setSearchTerm}
           onOpenAiConsultant={() => setActiveTab('ai-consultant')}
           urgentCount={urgentCount}
-          onViewUrgent={() => setActiveTab('inventory')}
+          onViewUrgent={() => setActiveTab('alerts')}
           onToggleMobileMenu={() => setIsMobileMenuOpen(true)}
         />
 
@@ -243,7 +344,6 @@ export default function App() {
               selectedBranch={selectedBranch}
               onNavigateToInventory={() => setActiveTab('inventory')}
               onApplyDiscount={handleApplyDiscount}
-              onDonateItem={handleOpenDonateItem}
               onExecuteAiAction={handleExecuteAiAction}
             />
           )}
@@ -255,11 +355,32 @@ export default function App() {
               onSearchChange={setSearchTerm}
               onOpenNewBatchModal={() => setIsNewBatchModalOpen(true)}
               onApplyDiscount={handleApplyDiscount}
-              onDonateItem={handleOpenDonateItem}
               onPrintQr={handlePrintQr}
               onRemoveItem={(item) => {
+                if (item.currentStock > 0) {
+                  recordMovement(item, {
+                    kind: 'salida',
+                    concept: 'Retiro / baja del lote',
+                    delta: -item.currentStock,
+                    stockBefore: item.currentStock,
+                    stockAfter: 0,
+                    discountPct: item.currentDiscount,
+                  });
+                }
                 setItems(items.filter(i => i.id !== item.id));
               }}
+              onEditItem={handleEditItem}
+              onRegisterSale={handleRegisterSale}
+              onOpenReport={() => setIsReportModalOpen(true)}
+            />
+          )}
+
+          {activeTab === 'alerts' && (
+            <ExpirationAlerts
+              items={items}
+              onApplyDiscount={handleApplyDiscount}
+              onPrintQr={handlePrintQr}
+              onNavigateToInventory={() => setActiveTab('inventory')}
             />
           )}
 
@@ -268,17 +389,19 @@ export default function App() {
               items={items}
               recommendations={aiRecommendations}
               onApplyRecommendation={handleExecuteAiAction}
+              onApplyDiscount={handleApplyDiscount}
+              onRegisterSale={handleRegisterSale}
+              onEditItem={handleEditItem}
+              onOpenNewBatchModal={() => setIsNewBatchModalOpen(true)}
+              onNavigate={setActiveTab}
+              onOpenReport={() => setIsReportModalOpen(true)}
+              movementCount={movements.length}
+              movements={movements}
             />
           )}
 
-          {activeTab === 'donations' && (
-            <DonationNetwork
-              partners={partners}
-              donations={donations}
-              items={items}
-              onScheduleDispatch={handleScheduleDispatchFromPartner}
-              onViewCertificate={handleViewCertificate}
-            />
+          {activeTab === 'finanzas' && (
+            <FinancialAnalysis onDataChange={setFinancialData} />
           )}
 
           {activeTab === 'esg-reports' && (
@@ -298,32 +421,42 @@ export default function App() {
         onConfirm={handleConfirmDiscount}
       />
 
-      <DonationModal
-        item={donationModalItem}
-        partner={donationModalPartner}
-        partners={partners}
-        isOpen={isDonationModalOpen}
-        onClose={() => setIsDonationModalOpen(false)}
-        onConfirmDonation={handleConfirmDonation}
-      />
-
       <NewBatchModal
         isOpen={isNewBatchModalOpen}
         onClose={() => setIsNewBatchModalOpen(false)}
         onAddBatch={handleAddBatch}
         selectedBranchName={selectedBranch.name}
+        items={items}
       />
 
-      <CertificateModal
-        donation={certificateItem}
-        isOpen={isCertificateModalOpen}
-        onClose={() => setIsCertificateModalOpen(false)}
+      <EditBatchModal
+        item={editModalItem}
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onSave={handleConfirmEdit}
+        onAddStock={handleAddStock}
+      />
+
+      <SaleModal
+        item={saleModalItem}
+        isOpen={isSaleModalOpen}
+        onClose={() => setIsSaleModalOpen(false)}
+        onConfirmSale={handleConfirmSale}
       />
 
       <QrModal
         item={qrItem}
         isOpen={isQrModalOpen}
         onClose={() => setIsQrModalOpen(false)}
+      />
+
+      <InventoryReportModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        openingItems={INITIAL_ITEMS}
+        currentItems={items}
+        movements={movements}
+        branches={branches}
       />
 
     </div>

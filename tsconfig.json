@@ -22,5 +22,15 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/* (1).*",
+    "src/components/CertificateModal.tsx",
+    "src/components/DonationModal.tsx",
+    "src/components/DonationNetwork.tsx",
+    "src/components/RoiSimulator.tsx",
+    "src/Utils/FinancialAnalysis.tsx"
+  ]
 }

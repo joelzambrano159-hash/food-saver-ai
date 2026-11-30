@@ -28,7 +28,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
       particleCount: 50,
       spread: 60,
       origin: { y: 0.7 },
-      colors: ['#2563eb', '#4f46e5', '#10b981']
+      colors: ['#16a34a', '#059669', '#34d399']
     });
     onConfirm(item, discount);
     onClose();
@@ -40,7 +40,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
         
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center">
               <Percent className="w-5 h-5" />
             </div>
             <div>
@@ -86,7 +86,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
                 onClick={() => setDiscount(pct)}
                 className={`py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                   discount === pct
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
+                    ? 'bg-green-600 text-white shadow-md shadow-green-500/20'
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
@@ -126,7 +126,7 @@ export const DiscountModal: React.FC<DiscountModalProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md shadow-blue-500/20 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold transition-all shadow-md shadow-green-500/20 cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Check className="w-4 h-4" />
             <span>Publicar Oferta</span>

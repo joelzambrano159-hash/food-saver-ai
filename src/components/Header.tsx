@@ -61,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar lote, SKU, producto o código..."
-            className="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-xs sm:text-sm text-slate-800 placeholder-slate-400 pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none transition-all"
+            className="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-xs sm:text-sm text-slate-800 placeholder-slate-400 pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-green-500 focus:outline-none transition-all"
           />
         </div>
       </div>
@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setDropdownOpen(!dropdownOpen)}
             className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-800 transition-colors cursor-pointer"
           >
-            <Building2 className="w-4 h-4 text-blue-600" />
+            <Building2 className="w-4 h-4 text-green-600" />
             <div className="text-left max-w-[120px] sm:max-w-[160px] truncate">
               <span className="block truncate font-semibold text-slate-900">{selectedBranch.name}</span>
             </div>
@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setDropdownOpen(false);
                   }}
                   className={`w-full text-left px-4 py-2.5 text-xs flex items-center justify-between hover:bg-slate-50 transition-colors ${
-                    selectedBranch.id === b.id ? 'bg-blue-50/70 text-blue-600 font-semibold' : 'text-slate-700'
+                    selectedBranch.id === b.id ? 'bg-green-50/70 text-green-700 font-semibold' : 'text-slate-700'
                   }`}
                 >
                   <div>
@@ -116,9 +116,9 @@ export const Header: React.FC<HeaderProps> = ({
         {/* AI Trigger */}
         <button
           onClick={onOpenAiConsultant}
-          className="hidden sm:flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-md shadow-blue-500/20 transition-all cursor-pointer"
+          className="hidden sm:flex items-center gap-1.5 bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-500 hover:to-emerald-600 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-md shadow-green-900/20 transition-all cursor-pointer"
         >
-          <Sparkles className="w-3.5 h-3.5 text-blue-200" />
+          <Sparkles className="w-3.5 h-3.5 text-green-200" />
           <span>Consultor AI</span>
         </button>
 

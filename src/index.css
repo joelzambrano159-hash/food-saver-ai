@@ -1,5 +1,37 @@
 @import "tailwindcss";
 
+/* === FoodSaver AI — Design Tokens ===
+   Paleta inspirada en el mockup de producto del pitch: verde bosque
+   profundo + fondo salvia pálido, reemplazando el verde SaaS genérico
+   y el azul/índigo heredado de la plantilla original. */
+@theme {
+  /* Verde principal (botones, acentos, estados "Bueno") */
+  --color-green-50: #F0F7F1;
+  --color-green-100: #DCEEDF;
+  --color-green-200: #BADFC2;
+  --color-green-300: #8FCA9F;
+  --color-green-400: #5FB178;
+  --color-green-500: #389457;
+  --color-green-600: #1D7A45;
+  --color-green-700: #166238;
+  --color-green-800: #114B2C;
+  --color-green-900: #0C3620;
+  --color-green-950: #072116;
+
+  /* Esmeralda (compañero del verde en degradados; mismo clan, ligero giro verde-azulado) */
+  --color-emerald-50: #EEF8F4;
+  --color-emerald-100: #D7F0E6;
+  --color-emerald-200: #AFE0CE;
+  --color-emerald-300: #7DCBB0;
+  --color-emerald-400: #49AF8D;
+  --color-emerald-500: #2B9270;
+  --color-emerald-600: #19775B;
+  --color-emerald-700: #135F48;
+  --color-emerald-800: #0F4A38;
+  --color-emerald-900: #0B3528;
+  --color-emerald-950: #06211A;
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -8,7 +40,7 @@
 
   body {
     font-family: var(--font-body);
-    background-color: #F8FAFC;
+    background-color: #F3F7F1;
     color: #1E293B;
   }
 
@@ -25,14 +57,39 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #EEF3EC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #C6D3C3;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #9DB197;
+}
+
+/* === Splash de bienvenida (escenas rotativas) === */
+/* Relleno del segmento de progreso de la escena activa */
+@keyframes splash-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Zoom lento del fondo (efecto "Ken Burns") */
+@keyframes splash-zoom {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.14); }
+}
+
+/* Entrada de la tarjeta informativa */
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Flotación suave de los destellos decorativos */
+@keyframes splash-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
 }

@@ -58,30 +58,28 @@ export interface AiRecommendation {
   actionType: 'discount' | 'order_adjustment' | 'donation' | 'recipe';
 }
 
-export interface CircularPartner {
-  id: string;
-  name: string;
-  type: 'Banco de Alimentos' | 'Comedor Social' | 'Planta de Biogás' | 'Compostaje Comunitario';
-  verified: boolean;
-  distanceKm: number;
-  contactPerson: string;
-  phone: string;
-  acceptedCategories: ProductCategory[];
-  rating: number;
-  totalReceivedKg: number;
-  status: 'Disponible' | 'En Ruta' | 'Capacidad Llena';
-  avatarUrl: string;
-}
+// ─── Registro de movimientos de inventario (kardex) ───────────────────────────
+// 'entrada' suma stock, 'salida' lo resta, 'ajuste' es una corrección manual (+/-),
+// y 'precio' deja constancia de un cambio de precio/descuento sin mover stock.
+export type MovementKind = 'entrada' | 'salida' | 'ajuste' | 'precio';
 
-export interface DonationRecord {
-  id: string;
-  partnerName: string;
-  partnerType: string;
-  itemsSummary: string;
-  totalKg: number;
-  date: string;
-  taxDeductionValue: number;
-  co2SavedKg: number;
-  status: 'Completado' | 'En tránsito' | 'Programado';
-  certificateId: string;
+export interface InventoryMovement {
+  id: string; // correlativo, ej. MOV-0007
+  timestamp: string; // fecha y hora exactas del registro (ISO 8601)
+  kind: MovementKind;
+  concept: string;
+  itemId: string;
+  batchNumber: string;
+  sku: string;
+  productName: string;
+  category: ProductCategory;
+  branch: string;
+  unit: string;
+  quantity: number; // con signo: + entra, - sale, 0 si no cambia el stock
+  stockBefore: number;
+  stockAfter: number;
+  unitPrice: number; // precio de lista (S/)
+  discountPct: number; // descuento aplicado al valorizar (ventas)
+  amount: number; // importe en S/
+  note?: string;
 }

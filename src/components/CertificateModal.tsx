@@ -51,7 +51,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-heading font-bold text-lg text-[#003527]">VerdantFood</span>
+                <span className="font-heading font-bold text-lg text-[#003527]">Food Saver<span className="text-[#19775B]">.ai</span></span>
                 <span className="text-[10px] bg-[#c8e6e2] text-[#003527] px-2 py-0.5 rounded font-bold">
                   ODS 12.3 HOMOLOGADO
                 </span>

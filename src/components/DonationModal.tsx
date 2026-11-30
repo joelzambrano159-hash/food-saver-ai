@@ -45,7 +45,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center">
               <HeartHandshake className="w-5 h-5" />
             </div>
             <div>
@@ -91,7 +91,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
               const found = partners.find((p) => p.id === e.target.value);
               if (found) setSelectedPartner(found);
             }}
-            className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none cursor-pointer"
+            className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 focus:border-green-500 focus:outline-none cursor-pointer"
           >
             {partners.map((p) => (
               <option key={p.id} value={p.id}>
@@ -110,7 +110,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
             type="number"
             value={quantity}
             onChange={(e) => setQuantity(Number(e.target.value) || 0)}
-            className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+            className="w-full bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:border-green-500 focus:outline-none"
           />
         </div>
 
@@ -118,7 +118,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Impacto social estimado:</span>
-            <span className="font-bold text-blue-600">~{estimatedMeals} raciones de alimento</span>
+            <span className="font-bold text-green-600">~{estimatedMeals} raciones de alimento</span>
           </div>
 
           <div className="flex items-center justify-between text-xs text-slate-500">
@@ -128,7 +128,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
 
           <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200 text-slate-400">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
+              <ShieldCheck className="w-3.5 h-3.5 text-green-500" />
               Emisión de comprobante legal automático
             </span>
             <span className="font-semibold text-slate-700">Retiro en 2h</span>
@@ -147,7 +147,7 @@ export const DonationModal: React.FC<DonationModalProps> = ({
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md shadow-blue-500/20 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold transition-all shadow-md shadow-green-500/20 cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Truck className="w-4 h-4" />
             <span>Confirmar Despacho</span>
